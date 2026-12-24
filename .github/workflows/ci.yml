@@ -1,0 +1,50 @@
+---
+name: CI
+
+'on':
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Ansible and ansible-lint
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q -r tests/requirements.txt
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Check the syntax
+        run: |
+          ansible-playbook -i tests/inventory tests/test.yml --syntax-check 2>&1 | tee "$RUNNER_TEMP/syntax.log"
+          ! grep -F '[DEPRECATION WARNING]' "$RUNNER_TEMP/syntax.log"
+      - name: Lint
+        run: ansible-lint
+
+  install:
+    name: install (${{ matrix.image }}${{ matrix.variables && ', extra repository' }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: ubuntu:24.04
+          - image: debian:13
+          - image: almalinux:9
+          - image: almalinux:10
+          - image: debian:13
+            variables: -e @tests/vars/extra-repository.yml
+            origin: deb1.rabbitmq.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Apply the role twice
+        run: >-
+          docker run --rm -v "$PWD:/role:ro" -e EXPECTED_ORIGIN=${{ matrix.origin }}
+          ${{ matrix.image }} /role/tests/apply.sh ${{ matrix.variables }}
