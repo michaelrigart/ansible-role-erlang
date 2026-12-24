@@ -1,0 +1,5 @@
+---
+erlang_ppa_repo: deb [arch=amd64] https://deb1.rabbitmq.com/rabbitmq-erlang/debian/trixie trixie main
+erlang_ppa_key: https://github.com/rabbitmq/signing-keys/releases/download/3.0/rabbitmq-release-signing-key.asc
+erlang_packages:
+  - erlang-base
