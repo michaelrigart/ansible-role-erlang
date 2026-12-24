@@ -3,7 +3,7 @@
 > **For agentic workers:** run this plan task by task in the line's own checkout. Steps use checkbox
 > (`- [ ]`) syntax for tracking.
 
-**Status:** In progress
+**Status:** Completed 2026-12-24; do not run again
 
 **Goal:** The role installs Erlang on Ubuntu 24.04 and Debian 13 with ansible-core 2.21, and CI proves it on
 every pull request.
@@ -62,7 +62,7 @@ the same script in a matrix of images, beside the syntax check and `ansible-lint
 has the repository mounted. Exit 0 means every check passed. With `EXPECTED_ORIGIN=<host>` in the
 environment it also requires that the installed `erlang-base` came from that host.
 
-- [ ] **Step 1: Write the fixtures.**
+- [x] **Step 1: Write the fixtures.**
   - `tests/requirements.txt`: the two pins from Global constraints, one per line.
   - `tests/inventory`: `localhost ansible_connection=local`.
   - `tests/test.yml`: one named play, `hosts: all`, `become: true`, whose role is
@@ -77,9 +77,10 @@ erlang_packages:
   - erlang-base
 ```
 
-- [ ] **Step 2: Write `tests/apply.sh`** (`#!/bin/sh`, `set -eu`), in this order:
+- [x] **Step 2: Write `tests/apply.sh`** (`#!/bin/sh`, `set -eu`), in this order:
   1. Change to the repository root. On apt systems run `apt-get update` and install `python3-venv` and
-     `ca-certificates`; elsewhere install `python3.12` with `dnf`. The fresh package index matters: it is
+     `ca-certificates`, and `python3-apt`, which real hosts have and whose absence makes Ansible refresh the
+     index by itself; elsewhere install `python3.12` with `dnf`. The fresh package index matters: it is
      what review focus 1 needs.
   2. Create a virtual environment in `/tmp/venv` and install the `ansible-core` line of
      `tests/requirements.txt` in it.
@@ -105,12 +106,12 @@ erlang_packages:
   9. With `EXPECTED_ORIGIN` set: the line after ` *** ` in `apt-cache policy erlang-base` names that host.
   10. `erl -noshell -eval` prints `OTP <release>` and halts; a failure to start fails the script.
 
-- [ ] **Step 3: Run it on today's role and see it fail.**
+- [x] **Step 3: Run it on today's role and see it fail.**
 
   Run: `docker run --rm -v <checkout>:/role:ro debian:13 /role/tests/apply.sh`
   Expected: non-zero, with `The 'ansible.builtin.include' action plugin has been removed`.
 
-- [ ] **Step 4: Commit:** `Add a container test for the role`.
+- [x] **Step 4: Commit:** `Add a container test for the role`.
 
 ---
 
@@ -121,10 +122,10 @@ erlang_packages:
 **Files:** modify `tasks/main.yml`, `tasks/debian.yml`, `tasks/redhat.yml`, `defaults/main.yml`,
 `meta/main.yml`; `templates/erlang-solutions.j2` stays as it is.
 
-- [ ] **Step 1: `tasks/main.yml`:** two named `ansible.builtin.import_tasks`, for `debian.yml` and `redhat.yml`, each with
+- [x] **Step 1: `tasks/main.yml`:** two named `ansible.builtin.import_tasks`, for `debian.yml` and `redhat.yml`, each with
   `when: ansible_facts['os_family'] == …` and `tags: package`.
 
-- [ ] **Step 2: `tasks/debian.yml`:** a block with `when: erlang_ppa_repo is truthy`, then the install task.
+- [x] **Step 2: `tasks/debian.yml`:** a block with `when: erlang_ppa_repo is truthy`, then the install task.
   - The block holds this variable, the only place the format is known:
 
 ```yaml
@@ -147,19 +148,19 @@ erlang_ppa_fields: >-
   - The install task: `ansible.builtin.apt` with the whole `erlang_packages` list, `state: present`,
     `update_cache: true`, `cache_valid_time: '{{ 0 if erlang_repository is changed else 3600 }}'`.
 
-- [ ] **Step 3: `tasks/redhat.yml`:** the same three tasks with `ansible.builtin.rpm_key` (`when: erlang_rpm_key is truthy`),
+- [x] **Step 3: `tasks/redhat.yml`:** the same three tasks with `ansible.builtin.rpm_key` (`when: erlang_rpm_key is truthy`),
   `ansible.builtin.template` (mode `'0644'`, same destination) and `ansible.builtin.dnf` with the whole list.
 
-- [ ] **Step 4: `defaults/main.yml`:**
+- [x] **Step 4: `defaults/main.yml`:**
   - `erlang_ppa_repo: ''`, `erlang_ppa_key: ''`, no `erlang_ppa_key_id`
   - `erlang_rpm_key: 'https://github.com/rabbitmq/signing-keys/releases/download/3.0/cloudsmith.rabbitmq-erlang.E495BB49CC4BBE5B.key'`
   - `erlang_yum_repo_name: 'RabbitMQ Erlang - $basearch'`
   - `erlang_yum_repo_baseurl: 'https://yum1.rabbitmq.com/erlang/el/9/$basearch'`
   - the others unchanged
 
-- [ ] **Step 5: `meta/main.yml`:** as the spec's "Everything else" says; `galaxy_tags: [development]`.
+- [x] **Step 5: `meta/main.yml`:** as the spec's "Everything else" says; `galaxy_tags: [development]`.
 
-- [ ] **Step 6: Run the test on each system.** Expected each time: exit 0 and an `OTP` line.
+- [x] **Step 6: Run the test on each system.** Expected each time: exit 0 and an `OTP` line.
   - `docker run --rm -v <checkout>:/role:ro ubuntu:24.04 /role/tests/apply.sh` (OTP 25), and `debian:13` (OTP 27)
   - `docker run --rm --platform linux/amd64 -e "ERL_FLAGS=+JMsingle true" -v <checkout>:/role:ro almalinux:9 /role/tests/apply.sh`
     (OTP 29); the flag is for emulation on this Mac only
@@ -167,10 +168,10 @@ erlang_ppa_fields: >-
     `-e @tests/vars/extra-repository.yml` as the script's arguments
   - `almalinux:10` runs in CI only
 
-- [ ] **Step 7: Revert checks,** each in a scratch copy: `cache_valid_time: 3600` fails the origin check; without
+- [x] **Step 7: Revert checks,** each in a scratch copy: `cache_valid_time: 3600` fails the origin check; without
   the two asserts the `rejects` checks fail; `include_tasks` in place of `import_tasks` fails the tag check.
 
-- [ ] **Step 8: Commit:** `Install Erlang from maintained sources on current systems`, with the body naming
+- [x] **Step 8: Commit:** `Install Erlang from maintained sources on current systems`, with the body naming
   the dead source and the removed variable.
 
 ---
@@ -181,17 +182,17 @@ erlang_ppa_fields: >-
 
 **Files:** create `.ansible-lint`, `.github/workflows/ci.yml`.
 
-- [ ] **Step 1: `.ansible-lint`:** `profile: production`, `strict: true`.
-- [ ] **Step 2: `.github/workflows/ci.yml`:** `on: pull_request`, `permissions: contents: read`, `defaults.run.shell: bash`
+- [x] **Step 1: `.ansible-lint`:** `profile: production`, `strict: true`.
+- [x] **Step 2: `.github/workflows/ci.yml`:** `on: pull_request`, `permissions: contents: read`, `defaults.run.shell: bash`
   (it turns on `pipefail`), jobs on `ubuntu-24.04`:
   - `lint`: check out; install `tests/requirements.txt` in a virtual environment with the runner's
     Python 3.12; syntax check, failing when the output holds `[DEPRECATION WARNING]`; `ansible-lint`.
   - `install`: check out, in every matrix job; `fail-fast: false`, a matrix of five `include` entries (the four images, and `debian:13` with
     the extra repository and `EXPECTED_ORIGIN`), each one `docker run --rm -v "$PWD:/role:ro" …`.
-- [ ] **Step 3: Run the lint job's commands locally.** Expected: the syntax check prints `playbook: tests/test.yml`
+- [x] **Step 3: Run the lint job's commands locally.** Expected: the syntax check prints `playbook: tests/test.yml`
   with no deprecation warning; `ansible-lint` ends with `Passed: 0 failure(s), 0 warning(s)`.
-- [ ] **Step 4: Revert check:** in a scratch copy, a task that uses `ansible.builtin.include_tasks` without a name fails `ansible-lint`.
-- [ ] **Step 5: Commit:** `Run lint and container installs on every pull request`.
+- [x] **Step 4: Revert check:** in a scratch copy, a task that uses `ansible.builtin.include_tasks` without a name fails `ansible-lint`.
+- [x] **Step 5: Commit:** `Run lint and container installs on every pull request`.
 
 ---
 
@@ -201,13 +202,13 @@ erlang_ppa_fields: >-
 
 **Files:** modify `README.md`, this plan.
 
-- [ ] **Step 1: README,** plain and short: supported systems with source and OTP version; every variable with its
+- [x] **Step 1: README,** plain and short: supported systems with source and OTP version; every variable with its
   default; an example with an extra repository; the spec's change table; the upgrade step (which `.list` file
   to delete and why); the OTP 25 and RabbitMQ 4 warning, after checking the minimum version in RabbitMQ's
   documentation; how to run the tests with `docker run`.
-- [ ] **Step 2: Check** every row of the spec's change table against the README, and every variable in
+- [x] **Step 2: Check** every row of the spec's change table against the README, and every variable in
   `defaults/main.yml` against the README's list.
-- [ ] **Step 3: Mark this plan completed. Commit:** `Document the new package sources and the upgrade step`.
+- [x] **Step 3: Mark this plan completed. Commit:** `Document the new package sources and the upgrade step`.
 
 ---
 
