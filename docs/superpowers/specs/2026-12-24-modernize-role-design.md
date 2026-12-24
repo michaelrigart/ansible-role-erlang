@@ -1,6 +1,6 @@
 # Modernize the Erlang role
 
-**Status:** In progress
+**Status:** Implemented in https://github.com/michaelrigart/ansible-role-erlang/pull/1
 **Sign-off:** Michael, 2026-12-24: "I follow your recommendations", on the spec as written, including `arch` as
 the only accepted option in brackets and `python3-debian` on the target
 **Size:** about 200 lines of non-test code (added plus deleted): the three task files, defaults, meta,
