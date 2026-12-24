@@ -11,8 +11,9 @@ one workflow and the lint configuration. Based on a trial version of the role.
 - Erlang Solutions, today's package source, stopped publishing in January 2025. Debian and Ubuntu now
   install the distribution's packages: OTP 25 on Ubuntu 24.04, OTP 27 on Debian 13.
 - An extra apt repository stays possible through `erlang_ppa_repo` and `erlang_ppa_key`, now empty by
-  default. `erlang_ppa_key_id` goes, and with it the check that the key at a URL has the expected ID. To pin
-  a key, put the key itself in `erlang_ppa_key`.
+  default. `erlang_ppa_key_id` goes, and with it the check that the key at a URL has the expected ID. A
+  playbook that sets it for an extra repository fails with a message: pin the key by putting the key itself
+  in `erlang_ppa_key`.
 - RedHat stays, on the RabbitMQ team's yum repository: EL 9 and 10, x86_64 only.
 - CI runs the syntax check and `ansible-lint`, and applies the role twice in containers. New since your
   answers: EL 9, EL 10 and the extra apt repository are in that CI matrix too.
@@ -77,7 +78,8 @@ in either repository, so on RedHat the role does not work on aarch64.
 
 1. When `erlang_ppa_repo` is set, read it as an apt line: `deb` or `deb-src`, optionally `[arch=<list>]`, then
    the URI, the suite and any components. When it does not fit, fail with a message that shows that form.
-   One pattern does both the check and the split, so the two cannot disagree.
+   One pattern does both the check and the split, so the two cannot disagree. Fail as well when
+   `erlang_ppa_key_id` is still set, because ignoring it would drop a security check without a word.
 2. When it is set, write it with `deb822_repository` as `erlang.sources`, signed by `erlang_ppa_key`, which
    is a URL, a keyring path or an armored key. An empty key is left out. The module needs `python3-debian`
    on the target and installs it itself only when told to, so the role tells it to.
@@ -111,7 +113,7 @@ The README names each one:
 | Change | Why |
 |---|---|
 | Debian and Ubuntu install the distribution's Erlang by default | Erlang Solutions stopped |
-| `erlang_ppa_key_id` is gone and ignored, so a key from a URL is no longer checked against an ID | `deb822_repository` has no such check. The armored key itself in `erlang_ppa_key` pins it, more strictly than an ID did |
+| `erlang_ppa_key_id` is gone: the role fails when it is set together with `erlang_ppa_repo` | `deb822_repository` cannot check an ID. The armored key itself in `erlang_ppa_key` pins it, more strictly than an ID did |
 | `erlang_ppa_repo` no longer accepts `ppa:owner/name` | `deb822_repository` does not look PPAs up; the full `deb` line of the PPA works |
 | Of the options in brackets, `erlang_ppa_repo` accepts only `arch` | `erlang_ppa_key` replaces `signed-by`; mapping the rare others adds code no known playbook needs |
 | RedHat installs from the RabbitMQ team, x86_64 only | Erlang Solutions stopped |
