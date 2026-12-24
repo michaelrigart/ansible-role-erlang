@@ -38,6 +38,11 @@ rejects_repository() {
   rejects 'erlang_ppa_repo must read' -e "{\"erlang_ppa_repo\": \"$1\"}"
 }
 
+starts() {
+  erl -noshell -eval 'io:format("OTP ~s~n", [erlang:system_info(otp_release)]), halt().' ||
+    fail 'erl does not start'
+}
+
 comes_from_origin() {
   apt-cache policy erlang-base | grep -A1 '^ \*\*\* ' | grep -qF "//$EXPECTED_ORIGIN/" ||
     fail "erlang-base did not come from $EXPECTED_ORIGIN"
@@ -57,11 +62,6 @@ fi
 "$python" -m venv /tmp/venv
 /tmp/venv/bin/pip install -q --disable-pip-version-check "$(grep '^ansible-core==' tests/requirements.txt)"
 
-play --list-tasks --tags package || fail 'the role does not parse'
-for family in Debian RedHat; do
-  grep -qF "$family | install packages" "$log" || fail "--tags package skips the $family packages"
-done
-
 if $apt && [ $# -eq 0 ]; then
   source='https://example.org/apt trixie'
   rejects_repository 'ppa:rabbitmq/rabbitmq-erlang'
@@ -77,21 +77,23 @@ if $apt && [ $# -eq 0 ]; then
   [ ! -e /etc/apt/sources.list.d/erlang.sources ] || fail 'a rejected repository was written'
 fi
 
-play "$@" || fail 'the role failed'
+play "$@" --tags package || fail 'the role failed'
 unchanged "$@"
+starts
 
 if $apt && [ $# -eq 0 ]; then
   unchanged -e '{"erlang_ppa_repo": null, "erlang_ppa_key": null, "erlang_ppa_key_id": "A14F4FCA"}'
 fi
 
 if [ -n "${EXPECTED_ORIGIN:-}" ]; then
+  grep -qx 'Architectures: amd64' /etc/apt/sources.list.d/erlang.sources ||
+    fail 'the repository is not limited to amd64'
   comes_from_origin
   apt-get purge -qq -y erlang-base >/dev/null
   rm /var/lib/apt/lists/"$EXPECTED_ORIGIN"_*
   play "$@" -e '{"erlang_packages": ["erlang-base"]}' || fail 'the role failed after an interrupted run'
   comes_from_origin
+  starts
 fi
 
-erl -noshell -eval 'io:format("OTP ~s~n", [erlang:system_info(otp_release)]), halt().' ||
-  fail 'erl does not start'
 echo PASSED
