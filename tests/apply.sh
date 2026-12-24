@@ -42,7 +42,7 @@ if command -v apt-get >/dev/null; then
   apt=true
   python=python3
   apt-get update -qq
-  DEBIAN_FRONTEND=noninteractive apt-get install -qq -y python3-venv ca-certificates >/dev/null
+  DEBIAN_FRONTEND=noninteractive apt-get install -qq -y python3-apt python3-venv ca-certificates >/dev/null
 else
   apt=false
   python=python3.12
