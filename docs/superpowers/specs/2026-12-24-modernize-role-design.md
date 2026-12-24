@@ -193,8 +193,12 @@ team's apt repository (OTP 29, installed from there). Every second run reported 
 - **Options.** Keep the sentence and accept the case; delete the file when the install fails; refresh on every
   run while `erlang_ppa_repo` is set.
 - **Taken.** Refresh on every run while `erlang_ppa_repo` is set. It is one condition and needs no state from an
-  earlier task. The cost is one `apt update` per run on hosts with an extra repository. A run without changes
-  still reports `changed=0`. Hosts without an extra repository keep the one-hour rule.
+  earlier task. A run without changes still reports `changed=0`. Hosts without an extra repository keep the
+  one-hour rule.
+- **Cost, accepted.** On hosts with an extra repository each run does one `apt update`, so a rerun within the
+  hour fails while that repository is unreachable, where the one-hour rule would have let it pass. Every run
+  after the hour already fails then, today and with the old role. That failure is loud and passes by itself;
+  the wrong version it prevents is silent and stays.
 - **Test.** With an extra repository, `tests/apply.sh` also removes the package and that repository's index
   files, leaves the repository file in place, applies the role, and requires the package to come from the extra
   repository.
