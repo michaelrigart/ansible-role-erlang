@@ -11,7 +11,8 @@ one workflow and the lint configuration. Based on a trial version of the role.
 - Erlang Solutions, today's package source, stopped publishing in January 2025. Debian and Ubuntu now
   install the distribution's packages: OTP 25 on Ubuntu 24.04, OTP 27 on Debian 13.
 - An extra apt repository stays possible through `erlang_ppa_repo` and `erlang_ppa_key`, now empty by
-  default. `erlang_ppa_key_id` goes.
+  default. `erlang_ppa_key_id` goes, and with it the check that the key at a URL has the expected ID. To pin
+  a key, put the key itself in `erlang_ppa_key`.
 - RedHat stays, on the RabbitMQ team's yum repository: EL 9 and 10, x86_64 only.
 - CI runs the syntax check and `ansible-lint`, and applies the role twice in containers. New since your
   answers: EL 9, EL 10 and the extra apt repository are in that CI matrix too.
@@ -30,7 +31,11 @@ one workflow and the lint configuration. Based on a trial version of the role.
 - **May touch.** Every file in `michaelrigart/ansible-role-erlang` on branch `feat/modernize`. No other
   repository, and never `master`.
 - **Increments.** One.
-- **Dependencies.** None for the role. For CI only, each looked up at its registry and the intended one:
+- **Dependencies.** Each looked up at its registry and the intended one. The role needs one distribution
+  package on the target, and only when an extra apt repository is set: `python3-debian`, which Ansible's
+  `deb822_repository` module runs on, as `apt_repository` ran on `python3-apt`. The version is the
+  distribution's: [0.1.49 on Ubuntu 24.04](https://packages.ubuntu.com/noble/python3-debian),
+  [1.0.1 on Debian 13](https://packages.debian.org/trixie/python3-debian). For CI only:
   - `ansible-core` 2.21.3, https://pypi.org/project/ansible-core/ (2026-08-10); the version in
     ansible 14.2
   - `ansible-lint` 26.11.1, https://pypi.org/project/ansible-lint/ (2026-11-25)
@@ -70,8 +75,9 @@ in either repository, so on RedHat the role does not work on aarch64.
 
 ### Debian and Ubuntu
 
-1. When `erlang_ppa_repo` is set, check that it reads `deb <uri> <suite> [<component>...]` (or `deb-src`) and
-   fail with a message that shows that form when it does not.
+1. When `erlang_ppa_repo` is set, read it as an apt line: `deb` or `deb-src`, optionally `[arch=<list>]`, then
+   the URI, the suite and any components. When it does not fit, fail with a message that shows that form.
+   One pattern does both the check and the split, so the two cannot disagree.
 2. When it is set, write it with `deb822_repository` as `erlang.sources`, signed by `erlang_ppa_key`, which
    is a URL, a keyring path or an armored key. An empty key is left out. The module needs `python3-debian`
    on the target and installs it itself only when told to, so the role tells it to.
@@ -105,15 +111,24 @@ The README names each one:
 | Change | Why |
 |---|---|
 | Debian and Ubuntu install the distribution's Erlang by default | Erlang Solutions stopped |
-| `erlang_ppa_key_id` is gone | `deb822_repository` has no use for it |
-| `erlang_ppa_repo` no longer accepts `ppa:owner/name` or options in brackets | `deb822_repository` takes separate fields; the full `deb` line of a PPA works |
+| `erlang_ppa_key_id` is gone and ignored, so a key from a URL is no longer checked against an ID | `deb822_repository` has no such check. The armored key itself in `erlang_ppa_key` pins it, more strictly than an ID did |
+| `erlang_ppa_repo` no longer accepts `ppa:owner/name` | `deb822_repository` does not look PPAs up; the full `deb` line of the PPA works |
+| Of the options in brackets, `erlang_ppa_repo` accepts only `arch` | `erlang_ppa_key` replaces `signed-by`; mapping the rare others adds code no known playbook needs |
 | RedHat installs from the RabbitMQ team, x86_64 only | Erlang Solutions stopped |
 | EL 7 and 8 are not supported | ansible-core 2.21 needs Python 3.9 on the target; their package tools use an older one |
 
-The README also says how to remove the old Erlang Solutions entry from `/etc/apt/sources.list.d/` on a Debian
-or Ubuntu host that ran the old role: with that dead entry left, `apt update` fails. It warns that OTP 25 is
-too old for RabbitMQ 4, with the extra repository as the way to a newer version. It documents the
-`erlang_yum_*` and `erlang_rpm_key` variables, which it does not mention today.
+The README also covers a Debian or Ubuntu host that ran the old role. The old role left a `.list` file in
+`/etc/apt/sources.list.d/`, for Erlang Solutions or for the custom repository, and the README says to delete it
+before the first run:
+
+- a dead Erlang Solutions entry makes `apt update` fail;
+- a custom repository's old entry has no `Signed-By`, and beside the new entry for the same repository apt on
+  Ubuntu 24.04 can refuse to read any source ("Conflicting values set for option Signed-By").
+
+The role does not delete the file: its name depends on what the repository was then.
+
+The README warns that OTP 25 is too old for RabbitMQ 4, with the extra repository as the way to a newer
+version. It documents the `erlang_yum_*` and `erlang_rpm_key` variables, which it does not mention today.
 
 ### CI
 
@@ -122,7 +137,8 @@ One workflow on `pull_request`, with read-only permissions and two jobs:
 - **lint:** the syntax check, which fails on a deprecation warning, and `ansible-lint` with the `production`
   profile in strict mode.
 - **install:** `tests/apply.sh` in a container, one job for each of `ubuntu:24.04`, `debian:13`,
-  `almalinux:9`, `almalinux:10`, and `debian:13` with the RabbitMQ team's apt repository as the extra one.
+  `almalinux:9`, `almalinux:10`, and `debian:13` with the RabbitMQ team's apt repository as the extra one,
+  written with `[arch=amd64]`.
 
 `tests/apply.sh` installs ansible-core in the container and applies the role twice. It fails on an Ansible
 deprecation warning, on a second run that changes something, and when `erl` does not start. With the extra
