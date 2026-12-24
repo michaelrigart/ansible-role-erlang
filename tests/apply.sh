@@ -38,6 +38,11 @@ rejects_repository() {
   rejects 'erlang_ppa_repo must read' -e "{\"erlang_ppa_repo\": \"$1\"}"
 }
 
+comes_from_origin() {
+  apt-cache policy erlang-base | grep -A1 '^ \*\*\* ' | grep -qF "//$EXPECTED_ORIGIN/" ||
+    fail "erlang-base did not come from $EXPECTED_ORIGIN"
+}
+
 if command -v apt-get >/dev/null; then
   apt=true
   python=python3
@@ -80,8 +85,11 @@ if $apt && [ $# -eq 0 ]; then
 fi
 
 if [ -n "${EXPECTED_ORIGIN:-}" ]; then
-  apt-cache policy erlang-base | grep -A1 '^ \*\*\* ' | grep -qF "//$EXPECTED_ORIGIN/" ||
-    fail "erlang-base did not come from $EXPECTED_ORIGIN"
+  comes_from_origin
+  apt-get purge -qq -y erlang-base >/dev/null
+  rm /var/lib/apt/lists/"$EXPECTED_ORIGIN"_*
+  play "$@" -e '{"erlang_packages": ["erlang-base"]}' || fail 'the role failed after an interrupted run'
+  comes_from_origin
 fi
 
 erl -noshell -eval 'io:format("OTP ~s~n", [erlang:system_info(otp_release)]), halt().' ||

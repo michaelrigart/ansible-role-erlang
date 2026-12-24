@@ -33,11 +33,10 @@
         suites: '{{ erlang_ppa_fields[3] }}'
         components: '{{ erlang_ppa_fields[4].split() or omit }}'
         signed_by: '{{ erlang_ppa_key | default(omit, true) }}'
-      register: erlang_repository
 
 - name: Debian | install packages
   ansible.builtin.apt:
     name: '{{ erlang_packages }}'
     state: present
     update_cache: true
-    cache_valid_time: '{{ 0 if erlang_repository is changed else 3600 }}'
+    cache_valid_time: '{{ 0 if erlang_ppa_repo is truthy else 3600 }}'
