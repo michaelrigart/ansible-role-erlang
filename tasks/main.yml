@@ -1,9 +1,10 @@
 ---
-
-- include: debian.yml
-  when: ansible_os_family == 'Debian'
+- name: Install Erlang on Debian based systems
+  ansible.builtin.import_tasks: debian.yml
+  when: ansible_facts['os_family'] == 'Debian'
   tags: package
 
-- include: redhat.yml
-  when: ansible_os_family == 'RedHat'
+- name: Install Erlang on RedHat based systems
+  ansible.builtin.import_tasks: redhat.yml
+  when: ansible_facts['os_family'] == 'RedHat'
   tags: package
