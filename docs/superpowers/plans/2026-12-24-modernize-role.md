@@ -84,14 +84,17 @@ erlang_packages:
   2. Create a virtual environment in `/tmp/venv` and install the `ansible-core` line of
      `tests/requirements.txt` in it.
   3. Define `play()`: runs `ansible-playbook -i tests/inventory tests/test.yml "$@"`, output to `/tmp/play.log`,
-     prints the log, returns the playbook's status, and returns 1 when the log holds
-     `[DEPRECATION WARNING]`.
+     prints the log and returns the playbook's status. When the log holds `[DEPRECATION WARNING]` it ends
+     the whole script with an error, so an expected failure cannot hide one.
   4. Define `rejects <message> <arguments>`: fails the script unless `play` fails **and** the log holds
      `<message>`.
-  5. Fail unless `ansible-playbook … --list-tasks --tags package` lists `install packages`.
+  5. Fail unless `ansible-playbook … --list-tasks --tags package` lists both `Debian | install packages` and
+     `RedHat | install packages`.
   6. On apt systems, before the first apply:
      - `rejects "erlang_ppa_repo must read" -e '{"erlang_ppa_repo": "ppa:rabbitmq/rabbitmq-erlang"}'`
-     - the same message for `deb [trusted=yes] https://example.org/apt trixie main`
+     - the same message for each of `deb [trusted=yes] https://example.org/apt trixie main`,
+       `deb [arch=amd64][trusted=yes] https://example.org/apt trixie main`, `deb nonsense trixie main`,
+       `deb https://example.org/apt trixie` and `deb https://example.org/apt trixie main # note`
      - `rejects "erlang_ppa_key_id is no longer supported"` for a valid `erlang_ppa_repo`
        (`deb https://example.org/apt trixie main`) with `erlang_ppa_key_id` `A14F4FCA`
      - after these, `/etc/apt/sources.list.d/erlang.sources` does not exist
@@ -126,12 +129,14 @@ erlang_packages:
 ```yaml
 erlang_ppa_fields: >-
   {{ erlang_ppa_repo | regex_search(
-     '^(deb|deb-src)\s+(?:\[\s*arch=(\S+?)\s*\]\s+)?([^\s\[]\S*)\s+(\S+)((?:\s+\S+)*)\s*$',
+     '^(deb|deb-src)\s+(?:\[\s*arch=([a-z0-9,-]+)\s*\]\s+)?([a-z][a-z0-9+.-]*:/\S+)\s+(\S+)((?<=/)|(?<!/)(?:\s+[^\s#]\S*)+)\s*$',
      '\1', '\2', '\3', '\4', '\5') }}
 ```
 
+  - The pattern rejects what apt itself would reject only after the file is written: an unknown option, a URI
+    without a scheme, a suite without components that does not end in `/`, a trailing comment.
   - An assert that `erlang_ppa_fields is truthy`, message:
-    `erlang_ppa_repo must read "deb [arch=<list>] <uri> <suite> <components>"; the arch option and the components may be left out. Put the signing key in erlang_ppa_key.`
+    `erlang_ppa_repo must read "deb [arch=<list>] <uri> <suite> <components>". The arch option may be left out, and the components only for a suite that ends in "/". Put the signing key in erlang_ppa_key.`
   - An assert that `erlang_ppa_key_id` is undefined or empty, message:
     `erlang_ppa_key_id is no longer supported. To pin the key, put the armored key itself in erlang_ppa_key.`
   - `ansible.builtin.deb822_repository`, registered as `erlang_repository`: `name: erlang`,
@@ -179,7 +184,7 @@ erlang_ppa_fields: >-
   (it turns on `pipefail`), jobs on `ubuntu-24.04`:
   - `lint`: check out; install `tests/requirements.txt` in a virtual environment with the runner's
     Python 3.12; syntax check, failing when the output holds `[DEPRECATION WARNING]`; `ansible-lint`.
-  - `install`: `fail-fast: false`, a matrix of five `include` entries (the four images, and `debian:13` with
+  - `install`: check out, in every matrix job; `fail-fast: false`, a matrix of five `include` entries (the four images, and `debian:13` with
     the extra repository and `EXPECTED_ORIGIN`), each one `docker run --rm -v "$PWD:/role:ro" …`.
 - [ ] **Step 3: Run the lint job's commands locally.** Expected: the syntax check prints `playbook: tests/test.yml`
   with no deprecation warning; `ansible-lint` ends with `Passed: 0 failure(s), 0 warning(s)`.
