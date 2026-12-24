@@ -90,10 +90,11 @@ erlang_packages:
      `<message>`.
   5. Fail unless `ansible-playbook … --list-tasks --tags package` lists both `Debian | install packages` and
      `RedHat | install packages`.
-  6. On apt systems, before the first apply:
+  6. On apt systems without arguments, before the first apply:
      - `rejects "erlang_ppa_repo must read" -e '{"erlang_ppa_repo": "ppa:rabbitmq/rabbitmq-erlang"}'`
      - the same message for each of `deb [trusted=yes] https://example.org/apt trixie main`,
-       `deb [arch=amd64][trusted=yes] https://example.org/apt trixie main`, `deb nonsense trixie main`,
+       `deb [arch=amd64][trusted=yes] https://example.org/apt trixie main`,
+       `deb [arch=,] https://example.org/apt trixie main`, `deb nonsense trixie main`, two valid lines in one value,
        `deb https://example.org/apt trixie` and `deb https://example.org/apt trixie main # note`
      - `rejects "erlang_ppa_key_id is no longer supported"` for a valid `erlang_ppa_repo`
        (`deb https://example.org/apt trixie main`) with `erlang_ppa_key_id` `A14F4FCA`
@@ -129,12 +130,13 @@ erlang_packages:
 ```yaml
 erlang_ppa_fields: >-
   {{ erlang_ppa_repo | regex_search(
-     '^(deb|deb-src)\s+(?:\[\s*arch=([a-z0-9,-]+)\s*\]\s+)?([a-z][a-z0-9+.-]*:/\S+)\s+(\S+)((?<=/)|(?<!/)(?:\s+[^\s#]\S*)+)\s*$',
+     '^(deb|deb-src)[ \t]+(?:\[[ \t]*arch=([a-z0-9-]+(?:,[a-z0-9-]+)*)[ \t]*\][ \t]+)?([a-z][a-z0-9+.-]*:/\S+)[ \t]+(\S+)((?<=/)|(?<!/)(?:[ \t]+[^\s#]\S*)+)[ \t]*$',
      '\1', '\2', '\3', '\4', '\5') }}
 ```
 
   - The pattern rejects what apt itself would reject only after the file is written: an unknown option, a URI
-    without a scheme, a suite without components that does not end in `/`, a trailing comment.
+    without a scheme, a suite without components that does not end in `/`, a trailing comment, an empty
+    architecture, more than one line. Already run through ansible-core 2.21.3 on 7 valid and 10 invalid lines.
   - An assert that `erlang_ppa_fields is truthy`, message:
     `erlang_ppa_repo must read "deb [arch=<list>] <uri> <suite> <components>". The arch option may be left out, and the components only for a suite that ends in "/". Put the signing key in erlang_ppa_key.`
   - An assert that `erlang_ppa_key_id` is undefined or empty, message:
