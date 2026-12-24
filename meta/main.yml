@@ -1,15 +1,22 @@
 ---
 galaxy_info:
   author: Michaël Rigart
+  role_name: erlang
   description: An ansible role for installing Erlang.
   company: Netronix.be
   license: GPLv3
-  min_ansible_version: 2.2
+  min_ansible_version: '2.21'
   platforms:
     - name: Ubuntu
       versions:
-        - all
-  categories:
+        - noble
+    - name: Debian
+      versions:
+        - trixie
+    - name: EL
+      versions:
+        - '9'
+        - '10'
+  galaxy_tags:
     - development
 dependencies: []
-

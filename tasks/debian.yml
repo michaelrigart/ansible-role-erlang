@@ -1,22 +1,42 @@
 ---
+- name: Debian | add the extra repository
+  when: erlang_ppa_repo is truthy
+  vars:
+    erlang_ppa_fields: >-
+      {{ erlang_ppa_repo | regex_search(
+         '^(deb|deb-src)[ \t]+(?:\[[ \t]*arch=([a-z0-9-]+(?:,[a-z0-9-]+)*)[ \t]*\][ \t]+)?'
+         ~ '([a-z][a-z0-9+.-]*:/\S+)[ \t]+(\S+)((?<=/)|(?<!/)(?:[ \t]+[^\s#]\S*)+)[ \t]*$',
+         '\1', '\2', '\3', '\4', '\5') }}
+  block:
+    - name: Debian | check the format of the repository
+      ansible.builtin.assert:
+        that: erlang_ppa_fields is truthy
+        fail_msg: >-
+          erlang_ppa_repo must read "deb [arch=<list>] <uri> <suite> <components>". The arch option may be left out,
+          and the components only for a suite that ends in "/". Put the signing key in erlang_ppa_key.
+        quiet: true
 
-- name: Debian | repository - add the GPG key
-  apt_key:
-    url: '{{ erlang_ppa_key }}'
-    id: '{{ erlang_ppa_key_id }}'
-    state: present
-  when: erlang_ppa_key != None
+    - name: Debian | check that no key ID is set
+      ansible.builtin.assert:
+        that: erlang_ppa_key_id | default('', true) is falsy
+        fail_msg: >-
+          erlang_ppa_key_id is no longer supported. To pin the key, put the armored key itself in erlang_ppa_key.
+        quiet: true
 
-- name: Debian | add repository to install Erlang from
-  apt_repository:
-    repo: '{{ erlang_ppa_repo }}'
-    update_cache: yes
-  when: erlang_ppa_repo != None
+    - name: Debian | write the repository
+      ansible.builtin.deb822_repository:
+        name: erlang
+        install_python_debian: true
+        types: '{{ erlang_ppa_fields[0] }}'
+        architectures: "{{ erlang_ppa_fields[1].split(',') if erlang_ppa_fields[1] else omit }}"
+        uris: '{{ erlang_ppa_fields[2] }}'
+        suites: '{{ erlang_ppa_fields[3] }}'
+        components: '{{ erlang_ppa_fields[4].split() or omit }}'
+        signed_by: '{{ erlang_ppa_key | default(omit, true) }}'
 
 - name: Debian | install packages
-  apt:
-    pkg: '{{ item }}'
-    state: installed
-    update_cache: yes
-    cache_valid_time: 3600
-  with_items: '{{ erlang_packages }}'
+  ansible.builtin.apt:
+    name: '{{ erlang_packages }}'
+    state: present
+    update_cache: true
+    cache_valid_time: '{{ 0 if erlang_ppa_repo is truthy else 3600 }}'
