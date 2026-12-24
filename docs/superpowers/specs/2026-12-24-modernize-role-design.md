@@ -1,7 +1,8 @@
 # Modernize the Erlang role
 
 **Status:** In progress
-**Sign-off:** pending
+**Sign-off:** Michael, 2026-12-24: "I follow your recommendations", on the spec as written, including `arch` as
+the only accepted option in brackets and `python3-debian` on the target
 **Size:** about 200 lines of non-test code (added plus deleted): the three task files, defaults, meta,
 one workflow and the lint configuration. Based on a trial version of the role.
 
