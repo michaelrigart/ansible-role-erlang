@@ -16,8 +16,12 @@ ansible-core 2.21 or newer.
 | Debian 13 | the distribution | 27 |
 | RedHat family 9 and 10, x86_64 only | [the RabbitMQ team](https://www.rabbitmq.com/docs/install-rpm) | the latest |
 
-OTP 25 is too old for RabbitMQ 4, which needs [at least 26.2](https://www.rabbitmq.com/docs/which-erlang).
-Add an extra repository on Ubuntu 24.04 to get a newer version.
+OTP 25 is too old for RabbitMQ 4, which needs [at least 26.2, and 27 for current
+releases](https://www.rabbitmq.com/docs/which-erlang). Add an extra repository on Ubuntu 24.04 to get a newer
+version.
+
+The role does not upgrade or replace an Erlang that is already installed. After changing the repository on such a
+host, upgrade the packages once by hand.
 
 Role Variables
 --------------
@@ -73,12 +77,14 @@ Upgrading from an older version
 
 Erlang Solutions, the package source of older versions, stopped publishing packages in January 2025.
 
-- Debian and Ubuntu install the distribution's Erlang by default.
+- Debian and Ubuntu install the distribution's Erlang by default. Erlang Solutions packages that are already
+  installed stay, and get no more updates.
 - The RedHat family installs from the RabbitMQ team, on x86_64 only. Versions 7 and 8 are not supported:
   ansible-core 2.21 needs Python 3.9 on the host.
 - `erlang_ppa_key_id` is gone, because Ansible's `deb822_repository` module cannot check a key ID. The role fails
   when it is set together with `erlang_ppa_repo`. Put the armored key in `erlang_ppa_key` to pin it.
-- `erlang_ppa_repo` no longer accepts `ppa:owner/name`. Use the full `deb` line of the PPA.
+- `erlang_ppa_repo` no longer accepts `ppa:owner/name`. Use the full `deb` line of the PPA, and its signing key
+  in `erlang_ppa_key`.
 - `arch` is the only option `erlang_ppa_repo` accepts in brackets. Use `erlang_ppa_key` instead of `signed-by`.
 - An extra repository installs `python3-debian` on the host, which `deb822_repository` needs.
 
