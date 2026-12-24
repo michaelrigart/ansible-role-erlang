@@ -1,6 +1,6 @@
 # Modernize the Erlang role
 
-**Status:** Implemented in https://github.com/michaelrigart/ansible-role-erlang/pull/1
+**Status:** In progress
 **Sign-off:** Michael, 2026-12-24: "I follow your recommendations", on the spec as written, including `arch` as
 the only accepted option in brackets and `python3-debian` on the target
 **Size:** about 200 lines of non-test code (added plus deleted): the three task files, defaults, meta,
@@ -179,3 +179,24 @@ A trial version, kept outside the repository, was applied twice on `ubuntu:24.04
 (OTP 27), `almalinux:9` x86_64 (OTP 29), and on `ubuntu:24.04` and `debian:13` x86_64 with the RabbitMQ
 team's apt repository (OTP 29, installed from there). Every second run reported `changed=0`, and
 `ansible-lint` passed the production profile.
+
+## Decisions made without you
+
+### 1. With an extra repository, every run refreshes the package index
+
+- **What came up.** Step 3 under "Debian and Ubuntu" refreshes the index when the run changed the repository
+  file. If the first run stops between writing that file and refreshing the index (the repository is briefly
+  unreachable, another process holds the apt lock), the next run finds the file unchanged and may find an
+  index less than an hour old. It then installs the distribution's Erlang, reports success, and never
+  replaces it. The old `apt_repository` removed its file again when the refresh failed;
+  `deb822_repository` does not.
+- **Options.** Keep the sentence and accept the case; delete the file when the install fails; refresh on every
+  run while `erlang_ppa_repo` is set.
+- **Taken.** Refresh on every run while `erlang_ppa_repo` is set. It is one condition and needs no state from an
+  earlier task. The cost is one `apt update` per run on hosts with an extra repository. A run without changes
+  still reports `changed=0`. Hosts without an extra repository keep the one-hour rule.
+- **Test.** With an extra repository, `tests/apply.sh` also removes the package and that repository's index
+  files, leaves the repository file in place, applies the role, and requires the package to come from the extra
+  repository.
+- **To reverse.** Set `cache_valid_time` in `tasks/debian.yml` back to depend on a registered result of the
+  repository task, and drop that part of the test.
