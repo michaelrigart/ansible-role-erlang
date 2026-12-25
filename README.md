@@ -57,7 +57,7 @@ Example Playbook
 ```yaml
 - hosts: servers
   roles:
-     - { role: MichaelRigart.erlang, become: true }
+     - { role: michaelrigart.erlang, become: true }
 ```
 
 With a newer Erlang from the RabbitMQ team's repository, which has amd64 packages only:
@@ -65,7 +65,7 @@ With a newer Erlang from the RabbitMQ team's repository, which has amd64 package
 ```yaml
 - hosts: servers
   roles:
-    - role: MichaelRigart.erlang
+    - role: michaelrigart.erlang
       become: true
       vars:
         erlang_ppa_repo: deb [arch=amd64] https://deb1.rabbitmq.com/rabbitmq-erlang/ubuntu/noble noble main
@@ -96,13 +96,17 @@ entry for a repository that is still in use can stop apt with `Conflicting value
 Tests
 -----
 
-`tests/apply.sh` applies the role twice in a clean container and checks the result:
+`tests/run.sh` applies the role twice in a clean container of the given image and checks the result:
 
 ```sh
-docker run --rm -v "$PWD:/role:ro" debian:13 /role/tests/apply.sh
+tests/run.sh ubuntu:24.04
 ```
 
-CI runs it on every supported system, together with the syntax check and `ansible-lint`.
+`debian:13` is also tested with the RabbitMQ team's repository. That test and the `almalinux` images need an
+x86_64 machine.
+
+`tests/lint.sh` checks the syntax and runs `ansible-lint`, with the versions in `tests/requirements.txt`. CI runs
+both scripts, with every supported system.
 
 License
 -------

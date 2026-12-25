@@ -1,5 +1,6 @@
 ---
 galaxy_info:
+  namespace: michaelrigart
   author: Michaël Rigart
   role_name: erlang
   description: An ansible role for installing Erlang.
