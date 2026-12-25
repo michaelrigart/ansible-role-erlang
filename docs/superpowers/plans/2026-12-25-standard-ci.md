@@ -14,7 +14,7 @@ containers on the host, and `cases.sh`, today's `apply.sh`, holds the checks tha
 **Spec:** [One standard CI and Galaxy release for the 26 roles](https://github.com/michaelrigart/ansible-role-aliases/blob/609a894b6ab9e0be755699931f11b58093425dab/docs/superpowers/specs/2026-12-25-standard-ci-design.md),
 step 2
 
-**Status:** In progress
+**Status:** Implemented by the pull request from `feat/standard-ci`; Task 4 runs on that pull request
 
 ## What is special here
 
@@ -51,20 +51,20 @@ step 2
 **Interfaces:** produces `tests/run.sh <image>`, run on the host, exit 0 only when every check for that image
 passes. Without exactly one argument it prints `usage: tests/run.sh <image>` to stderr and exits 1.
 
-- [ ] **Step 1:** Rename with `git mv`. The only change in `cases.sh`: it installs `ansible-core` with
+- [x] **Step 1:** Rename with `git mv`. The only change in `cases.sh`: it installs `ansible-core` with
   `-c tests/requirements.txt`, so that the `cryptography` pin holds there too.
-- [ ] **Step 2:** Set `tests/requirements.txt` to the three pins.
-- [ ] **Step 3:** Write `tests/run.sh`: `docker run --rm`, the role mounted read-only at `/role`, running
+- [x] **Step 2:** Set `tests/requirements.txt` to the three pins.
+- [x] **Step 3:** Write `tests/run.sh`: `docker run --rm`, the role mounted read-only at `/role`, running
   `/role/tests/cases.sh`. For `debian:13` a second container follows with
   `EXPECTED_ORIGIN=deb1.rabbitmq.com` and the arguments `-e @tests/vars/extra-repository.yml`.
-- [ ] **Step 4:** `shellcheck` passes for both scripts. Run `run.sh` with a stand-in `docker` first on the
+- [x] **Step 4:** `shellcheck` passes for both scripts. Run `run.sh` with a stand-in `docker` first on the
   `PATH` that records its arguments and fails on the call it is told to:
   - `ubuntu:24.04`, `almalinux:9` and `almalinux:10`: one call, without `EXPECTED_ORIGIN`; exit 0;
   - `debian:13`: two calls, the first with neither the origin nor the extra variables, the second with both;
     exit 0;
   - `debian:13` with the first call failing: non-zero, no second call; with the second failing: non-zero;
   - without an argument: usage, exit 1, no call.
-- [ ] **Step 5:** Commit: `Start the role's tests from the host`
+- [x] **Step 5:** Commit: `Start the role's tests from the host`
 
 ## Task 2: The shared files
 
@@ -72,14 +72,14 @@ passes. Without exactly one argument it prints `usage: tests/run.sh <image>` to 
 
 **Files:** modify `.github/workflows/ci.yml`; create `tests/lint.sh`; `.ansible-lint` is already equal
 
-- [ ] **Step 1:** Copy the files from `origin/feat/standard-ci` of aliases, or from its `main` once merged.
+- [x] **Step 1:** Copy the files from `origin/feat/standard-ci` of aliases, or from its `main` once merged.
   Add `almalinux:9` and `almalinux:10` below `debian:13`.
-- [ ] **Step 2:** `git hash-object` of `tests/lint.sh` and `.ansible-lint` equals that in aliases, and the
+- [x] **Step 2:** `git hash-object` of `tests/lint.sh` and `.ansible-lint` equals that in aliases, and the
   diff of `ci.yml` is exactly the two added lines.
-- [ ] **Step 3:** `tests/lint.sh` passes. Then with a stand-in `ansible-lint` first on the `PATH` that exits 0,
+- [x] **Step 3:** `tests/lint.sh` passes. Then with a stand-in `ansible-lint` first on the `PATH` that exits 0,
   so that only the syntax check can fail: exit 0 as it is, and non-zero with an unknown play key in a second
   playbook `tests/broken.yml`. Remove that file.
-- [ ] **Step 4:** Commit: `Run the standard CI and publish from a version tag`
+- [x] **Step 4:** Commit: `Run the standard CI and publish from a version tag`
 
 ## Task 3: Metadata and README
 
@@ -87,13 +87,13 @@ passes. Without exactly one argument it prints `usage: tests/run.sh <image>` to 
 
 **Files:** modify `meta/main.yml`, `README.md`
 
-- [ ] **Step 1:** Add `namespace: michaelrigart` as the first key of `galaxy_info`. Use
+- [x] **Step 1:** Add `namespace: michaelrigart` as the first key of `galaxy_info`. Use
   `michaelrigart.erlang` in both README examples, and describe `tests/run.sh`, with the images that
   need an x86_64 machine.
-- [ ] **Step 2:** Galaxy's importer 0.4.45, in scratch, loads the role: name `erlang`, namespace
+- [x] **Step 2:** Galaxy's importer 0.4.45, in scratch, loads the role: name `erlang`, namespace
   `michaelrigart`, no error. `MichaelRigart.` is nowhere in `README.md`, `meta` or `tests`.
-- [ ] **Step 3:** `tests/lint.sh` passes.
-- [ ] **Step 4:** Commit: `Publish under the michaelrigart namespace`
+- [x] **Step 3:** `tests/lint.sh` passes.
+- [x] **Step 4:** Commit: `Publish under the michaelrigart namespace`
 
 ## Task 4: On GitHub
 
