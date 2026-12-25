@@ -60,7 +60,7 @@ else
 fi
 
 "$python" -m venv /tmp/venv
-/tmp/venv/bin/pip install -q --disable-pip-version-check "$(grep '^ansible-core==' tests/requirements.txt)"
+/tmp/venv/bin/pip install -q --disable-pip-version-check -c tests/requirements.txt ansible-core
 
 if $apt && [ $# -eq 0 ]; then
   source='https://example.org/apt trixie'
