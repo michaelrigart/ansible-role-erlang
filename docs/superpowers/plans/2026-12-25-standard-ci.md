@@ -60,7 +60,8 @@ passes. Without exactly one argument it prints `usage: tests/run.sh <image>` to 
 - [ ] **Step 4:** `shellcheck` passes for both scripts. Run `run.sh` with a stand-in `docker` first on the
   `PATH` that records its arguments and fails on the call it is told to:
   - `ubuntu:24.04`, `almalinux:9` and `almalinux:10`: one call, without `EXPECTED_ORIGIN`; exit 0;
-  - `debian:13`: two calls, the second with the origin and the extra variables; exit 0;
+  - `debian:13`: two calls, the first with neither the origin nor the extra variables, the second with both;
+    exit 0;
   - `debian:13` with the first call failing: non-zero, no second call; with the second failing: non-zero;
   - without an argument: usage, exit 1, no call.
 - [ ] **Step 5:** Commit: `Start the role's tests from the host`
@@ -75,8 +76,9 @@ passes. Without exactly one argument it prints `usage: tests/run.sh <image>` to 
   Add `almalinux:9` and `almalinux:10` below `debian:13`.
 - [ ] **Step 2:** `git hash-object` of `tests/lint.sh` and `.ansible-lint` equals that in aliases, and the
   diff of `ci.yml` is exactly the two added lines.
-- [ ] **Step 3:** `tests/lint.sh` passes. With an unknown play key in a second playbook `tests/broken.yml` it
-  exits non-zero; remove that file.
+- [ ] **Step 3:** `tests/lint.sh` passes. Then with a stand-in `ansible-lint` first on the `PATH` that exits 0,
+  so that only the syntax check can fail: exit 0 as it is, and non-zero with an unknown play key in a second
+  playbook `tests/broken.yml`. Remove that file.
 - [ ] **Step 4:** Commit: `Run the standard CI and publish from a version tag`
 
 ## Task 3: Metadata and README
