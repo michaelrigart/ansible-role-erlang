@@ -22,9 +22,7 @@ step 2
   of aliases.
 - `debian:13` runs two containers, one after the other: the distribution's Erlang, then the RabbitMQ team's
   repository with the check that `erlang-base` came from it. The second was a CI job of its own.
-- The RabbitMQ team has x86_64 packages only, so on an ARM Mac `almalinux:9` and the second `debian:13`
-  container need emulation, and there `erl` crashes without `ERL_FLAGS="+JMsingle true"`. `run.sh` passes
-  that variable on when it is set. The emulator cannot run `almalinux:10`; its CI job proves it.
+- The role's tests run only in CI, on the pull request. Checks before that need no container.
 
 ## Global constraints
 
@@ -33,15 +31,15 @@ step 2
 - Pins, exactly: `ansible-core==2.21.7`, `ansible-lint==26.11.1`, `cryptography==50.0.2`. No other
   dependency.
 - `tasks`, `templates` and `defaults` do not change.
-- No explanatory comments. Nothing in this plan pushes a tag.
+- No explanatory comments. Nothing in this plan pushes a tag or starts a container on this machine.
 
 ## Review focus
 
 1. A check that fails in the first `debian:13` container: `run.sh` exits non-zero and does not go on to hide
-   it (Task 1).
+   it (Tasks 1 and 4).
 2. A check that fails only in the extra-repository container: `run.sh` exits non-zero (Task 1).
 3. An image other than `debian:13`: no extra-repository container (Task 1).
-4. The checks inside the container use the pinned versions, `cryptography` included (Task 1).
+4. The checks inside the container use the pinned versions, `cryptography` included (Tasks 1 and 4).
 
 ## Task 1: One entry point for the tests
 
@@ -56,17 +54,16 @@ passes. Without exactly one argument it prints `usage: tests/run.sh <image>` to 
 - [ ] **Step 1:** Rename with `git mv`. The only change in `cases.sh`: it installs `ansible-core` with
   `-c tests/requirements.txt`, so that the `cryptography` pin holds there too.
 - [ ] **Step 2:** Set `tests/requirements.txt` to the three pins.
-- [ ] **Step 3:** Write `tests/run.sh`: `docker run --rm` with a name that starts with `erlang-test`, the role
-  mounted read-only at `/role`, `-e ERL_FLAGS`, running `/role/tests/cases.sh`. For `debian:13` a second
-  container follows with `EXPECTED_ORIGIN=deb1.rabbitmq.com` and the arguments
-  `-e @tests/vars/extra-repository.yml`.
-- [ ] **Step 4:** Run it for `ubuntu:24.04`, `debian:13` and `almalinux:9`, the last two with
-  `DOCKER_DEFAULT_PLATFORM=linux/amd64` and `ERL_FLAGS="+JMsingle true"`: exit 0, with `PASSED` once, twice
-  and once.
-- [ ] **Step 5:** Show that it can fail, and restore after each: an expected message that the role does not
-  print, on `debian:13`, exits 1 before the second container starts; a wrong `EXPECTED_ORIGIN` exits 1 after
-  the first `PASSED`. Without an argument: usage, exit 1.
-- [ ] **Step 6:** Commit: `Start the role's tests from the host`
+- [ ] **Step 3:** Write `tests/run.sh`: `docker run --rm`, the role mounted read-only at `/role`, running
+  `/role/tests/cases.sh`. For `debian:13` a second container follows with
+  `EXPECTED_ORIGIN=deb1.rabbitmq.com` and the arguments `-e @tests/vars/extra-repository.yml`.
+- [ ] **Step 4:** `shellcheck` passes for both scripts. Run `run.sh` with a stand-in `docker` first on the
+  `PATH` that records its arguments and fails on the call it is told to:
+  - `ubuntu:24.04`, `almalinux:9` and `almalinux:10`: one call, without `EXPECTED_ORIGIN`; exit 0;
+  - `debian:13`: two calls, the second with the origin and the extra variables; exit 0;
+  - `debian:13` with the first call failing: non-zero, no second call; with the second failing: non-zero;
+  - without an argument: usage, exit 1, no call.
+- [ ] **Step 5:** Commit: `Start the role's tests from the host`
 
 ## Task 2: The shared files
 
@@ -89,18 +86,24 @@ passes. Without exactly one argument it prints `usage: tests/run.sh <image>` to 
 **Files:** modify `meta/main.yml`, `README.md`
 
 - [ ] **Step 1:** Add `namespace: michaelrigart` as the first key of `galaxy_info`. Use
-  `michaelrigart.erlang` in both README examples, and describe `tests/run.sh`, with the two variables an ARM
-  machine needs.
+  `michaelrigart.erlang` in both README examples, and describe `tests/run.sh`, with the images that
+  need an x86_64 machine.
 - [ ] **Step 2:** Galaxy's importer 0.4.45, in scratch, loads the role: name `erlang`, namespace
   `michaelrigart`, no error. `MichaelRigart.` is nowhere in `README.md`, `meta` or `tests`.
 - [ ] **Step 3:** `tests/lint.sh` passes.
 - [ ] **Step 4:** Commit: `Publish under the michaelrigart namespace`
 
-## Finish
+## Task 4: On GitHub
 
-The copied files are compared with aliases again right before the pre-merge review. On the pull request
-`lint`, the four `role` jobs and `ci` are green and `publish` is skipped. The PR waits until aliases
-`v1.0.0` is published and the copied files still match.
+**Depends on:** Tasks 1 to 3, the final review and Codex's approval. The copied files are compared with
+aliases again right before that review.
+
+- [ ] **Step 1:** Push the branch and open the PR, with the table below and a link to the spec. `lint`, the four
+  `role` jobs and `ci` are green and `publish` is skipped. The `debian:13` job prints `PASSED` twice, the
+  others once.
+- [ ] **Step 2:** Push one commit that breaks one assertion in `cases.sh`: the four `role` jobs and `ci` turn
+  red. Then put the branch back on the reviewed head with `--force-with-lease`, and wait for green.
+- [ ] **Step 3:** The PR waits until aliases `v1.0.0` is published and the copied files still match.
 
 ## Old and new
 
